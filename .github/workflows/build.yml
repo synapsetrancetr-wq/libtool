@@ -1,0 +1,44 @@
+name: Build Libtool
+
+on:
+  workflow_dispatch:
+  push:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Unzip project
+        run: |
+          cat Libtool.zip.part-* > Libtool.zip
+          unzip -q Libtool.zip
+          chmod +x Libtool_0.9_source/gradlew
+
+      - name: Install SDK, NDK, CMake
+        run: |
+          SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
+          yes | $SDKM --licenses > /dev/null || true
+          $SDKM "platforms;android-30" "build-tools;30.0.3" "ndk;25.2.9519653" "cmake;3.22.1"
+
+      - name: Build
+        working-directory: Libtool_0.9_source
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Collect output
+        run: |
+          mkdir -p result
+          find Libtool_0.9_source -name "libTool.so" -exec cp --parents {} result/ \; || true
+          cp Libtool_0.9_source/app/build/outputs/apk/debug/*.apk result/ || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Libtool-build
+          path: result/
+          if-no-files-found: warn
