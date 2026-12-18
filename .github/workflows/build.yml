@@ -27,6 +27,12 @@ jobs:
           yes | $SDKM --licenses > /dev/null || true
           $SDKM "platforms;android-30" "build-tools;30.0.3" "ndk;25.2.9519653" "cmake;3.22.1"
 
+      - name: Enable 32-bit and 64-bit in debug
+        working-directory: Libtool_0.9_source
+        run: |
+          sed -i "s/abiFilters 'arm64-v8a'\(\r\?\)\$/abiFilters 'arm64-v8a', 'armeabi-v7a'\1/" app/build.gradle
+          grep -n abiFilters app/build.gradle
+
       - name: Build
         working-directory: Libtool_0.9_source
         run: ./gradlew assembleDebug --no-daemon
